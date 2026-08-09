@@ -1,0 +1,81 @@
+{
+  "input_shape": [
+    32,
+    3,
+    518,
+    518
+  ],
+  "runs": 1,
+  "warmup": 1,
+  "backends": {
+    "dense": {
+      "breakdown": {
+        "full_model_ms": 4540.27490234375,
+        "patch_embed_ms": 531.0167236328125,
+        "frame_attention_ms": 487.51283264160156,
+        "global_attention_ms": 2035.1501426696777,
+        "camera_head_ms": 6.252543926239014,
+        "depth_head_ms": 456.7121887207031,
+        "point_head_ms": 457.913330078125,
+        "heads_ms": 920.8780627250671,
+        "other_ms": 565.7171406745911,
+        "global_attention_pct": 44.82438148445827
+      }
+    },
+    "fp16_sparse": {
+      "breakdown": {
+        "full_model_ms": 3508.379638671875,
+        "patch_embed_ms": 292.4908752441406,
+        "frame_attention_ms": 516.3808317184448,
+        "global_attention_ms": 1415.2366790771484,
+        "camera_head_ms": 5.916416168212891,
+        "depth_head_ms": 253.127685546875,
+        "point_head_ms": 403.7939147949219,
+        "heads_ms": 662.8380165100098,
+        "other_ms": 621.4332361221313,
+        "global_attention_pct": 40.338755346696104
+      },
+      "kernel_ms": 706.1493511199951,
+      "backend_total_ms": 706.2026767730713,
+      "prep_ms": 0.053325653076171875
+    },
+    "int8_fp16_sparse": {
+      "breakdown": {
+        "full_model_ms": 3108.610107421875,
+        "patch_embed_ms": 481.7840576171875,
+        "frame_attention_ms": 455.05068588256836,
+        "global_attention_ms": 762.0402870178223,
+        "camera_head_ms": 11.183103561401367,
+        "depth_head_ms": 454.0610656738281,
+        "point_head_ms": 419.84820556640625,
+        "heads_ms": 885.0923748016357,
+        "other_ms": 524.6427021026611,
+        "global_attention_pct": 24.51385862763665
+      },
+      "kernel_ms": 205.63376140594482,
+      "backend_total_ms": 223.90668869018555,
+      "prep_ms": 18.272927284240723
+    },
+    "int8_fp8_sparse": {
+      "breakdown": {
+        "full_model_ms": 3135.56982421875,
+        "patch_embed_ms": 549.2449340820312,
+        "frame_attention_ms": 497.24326610565186,
+        "global_attention_ms": 854.2992286682129,
+        "camera_head_ms": 5.926976203918457,
+        "depth_head_ms": 252.26649475097656,
+        "point_head_ms": 385.1806640625,
+        "heads_ms": 643.374135017395,
+        "other_ms": 591.408260345459,
+        "global_attention_pct": 27.24542193478558
+      },
+      "kernel_ms": 195.53833675384521,
+      "backend_total_ms": 222.43593835830688,
+      "prep_ms": 26.89760160446167
+    }
+  },
+  "mask": {
+    "layers": 24,
+    "mean_sparsity": 0.7471096987525622
+  }
+}

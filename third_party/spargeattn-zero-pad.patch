@@ -1,0 +1,16 @@
+diff --git a/spas_sage_attn/quant_per_block.py b/spas_sage_attn/quant_per_block.py
+index dc4bac5..68fbe16 100644
+--- a/spas_sage_attn/quant_per_block.py
++++ b/spas_sage_attn/quant_per_block.py
+@@ -36,7 +36,10 @@ def quant_per_block_int8_kernel(Input, Output, Scale, L,
+     output_ptrs = Output + off_b * stride_oz + off_h * stride_oh + offs_n[:, None] * stride_on + offs_k[None, :]
+     scale_ptrs = Scale + off_b * stride_sz + off_h * stride_sh + off_blk
+
+-    x = tl.load(input_ptrs, mask=offs_n[:, None] < L)
++    # The final quantization block can extend past the logical sequence length.
++    # Make those virtual lanes explicitly zero so they cannot affect the abs-max
++    # reduction used to derive this block's INT8 scale.
++    x = tl.load(input_ptrs, mask=offs_n[:, None] < L, other=0.0)
+     x = x.to(tl.float32)
+     x *= sm_scale
+     scale = tl.max(tl.abs(x)) / 127.

@@ -46,6 +46,10 @@ class Attention(nn.Module):
         self.proj = nn.Linear(dim, dim, bias=proj_bias)
         self.proj_drop = nn.Dropout(proj_drop)
         self.rope = rope
+        # Optional, read-only analysis hook. It is deliberately kept out of the
+        # forward signature so normal inference and checkpoints remain unchanged.
+        # The callback receives the normalized, RoPE-applied Q/K tensors.
+        self.attention_observer = None
 
     def forward(self, x: Tensor, pos=None) -> Tensor:
         B, N, C = x.shape
@@ -56,6 +60,9 @@ class Attention(nn.Module):
         if self.rope is not None:
             q = self.rope(q, pos)
             k = self.rope(k, pos)
+
+        if self.attention_observer is not None:
+            self.attention_observer(q=q.detach(), k=k.detach(), scale=self.scale)
 
         if self.fused_attn:
             x = F.scaled_dot_product_attention(q, k, v, dropout_p=self.attn_drop.p if self.training else 0.0)

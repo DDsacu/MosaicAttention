@@ -1,6 +1,13 @@
 [project]
-authors = [{name = "Jianyuan Wang", email = "jianyuan@robots.ox.ac.uk"}]
+name = "sparse-vggt"
+version = "0.1.0"
+description = "Research code for mixed-precision block-sparse VGGT global attention"
+readme = "README.md"
+requires-python = ">=3.10"
 dependencies = [
+    "torch>=2.3",
+    "torchvision",
+    "triton>=2.3",
     "numpy<2",
     "Pillow",
     "huggingface_hub",
@@ -8,9 +15,6 @@ dependencies = [
     "safetensors",
     "opencv-python",
 ]
-name = "vggt"
-requires-python = ">= 3.10"
-version = "0.0.1"
 
 [project.optional-dependencies]
 demo = [
@@ -26,6 +30,8 @@ demo = [
     "trimesh",
     "matplotlib",
 ]
+benchmark = ["matplotlib", "PyYAML"]
+dev = ["ruff>=0.8", "pytest>=8", "PyYAML"]
 
 # Using setuptools as the build backend
 [build-system]
@@ -35,7 +41,7 @@ build-backend = "setuptools.build_meta"
 # setuptools configuration
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["vggt*"]
+include = ["vggt*", "sparse_vggt*"]
 
 # Pixi configuration
 [tool.pixi.workspace]
@@ -43,10 +49,19 @@ channels = ["conda-forge"]
 platforms = ["linux-64"]
 
 [tool.pixi.pypi-dependencies]
-vggt = { path = ".", editable = true }
+sparse-vggt = { path = ".", editable = true }
 
 [tool.pixi.environments]
 default = { solve-group = "default" }
 demo = { features = ["demo"], solve-group = "default" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = ["third_party", "outputs", ".gradio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["cuda: requires an NVIDIA CUDA GPU and compiled sparse kernels"]
 
 [tool.pixi.tasks]

@@ -147,3 +147,27 @@ skyseg.onnx
 # pixi environments
 .pixi
 *.egg-info
+
+# Research outputs and local assets
+outputs/
+.gradio/
+checkpoints/
+data/
+results/**/raw/
+results/**/*.npz
+results/**/*.pt
+results/**/*.pth
+examples/**/*.npz
+examples/**/*.glb
+
+# Local rollback and full per-sequence experiment payloads
+.rollback/
+results/**/fast/*.json
+!results/**/fast/summary.json
+results/**/smoke/*.json
+!results/**/smoke/summary.json
+results/**/*run.log
+
+# CUDA extension build products
+third_party/**/build/
+third_party/**/*.so

@@ -1,0 +1,29 @@
+experiment:
+  name: vggt_4frames_sparse50
+  seed: 7
+
+model:
+  weights: ~/.cache/torch/hub/checkpoints/model.pt
+
+data:
+  images_dir: examples/kitchen/images
+  num_images: 4
+
+sparse_attention:
+  sparse_ratio: 0.50
+  cdf_threshold: null
+  pool_mode: avg
+  q_block_size: 128
+  k_block_size: 64
+  backend: fp16_sparse
+  mask_mode: capture
+  keep_special_blocks: true
+
+benchmark:
+  warmup: 1
+  runs: 3
+  backends:
+    - fp16_sparse
+    - int8_fp16_sparse
+    - int8_fp8_sparse
+  output_dir: results/vggt_4frames_sparse50

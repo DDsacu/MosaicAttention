@@ -1,0 +1,186 @@
+{
+  "backend": "int8_fp16_sparse",
+  "commands": {
+    "frame1d_avg": "/home/pzz/miniforge3/envs/sparsevggt/bin/python -m evaluation.evaluate_co3d --attention sparse --sparse-backend int8_fp16_sparse --sparse-ratio 0.5 --layer-sparsity-profile /home/pzz/sparsevggt/results/layerwise_concentration_stage2/co3d_sample_pooled_qk_profile.json --layer-sparsity-min 0.3 --layer-sparsity-max 0.7 --layer-sparsity-amplitude 0.2 --pool-mode avg --task-policy none --selection-scope row --token-layout frame_major_1d --dtype float16 --seed 0 --profile --output /home/pzz/sparsevggt/results/hybrid_2d_stage1/smoke/frame1d_avg.json --sample-root /home/pzz/data/CO3Dv2_sample --categories apple --max-sequences 1 --min-num-images 10",
+    "frame1d_dual": "/home/pzz/miniforge3/envs/sparsevggt/bin/python -m evaluation.evaluate_co3d --attention sparse --sparse-backend int8_fp16_sparse --sparse-ratio 0.5 --layer-sparsity-profile /home/pzz/sparsevggt/results/layerwise_concentration_stage2/co3d_sample_pooled_qk_profile.json --layer-sparsity-min 0.3 --layer-sparsity-max 0.7 --layer-sparsity-amplitude 0.2 --pool-mode dual_budget --task-policy none --selection-scope row --token-layout frame_major_1d --dtype float16 --seed 0 --profile --output /home/pzz/sparsevggt/results/hybrid_2d_stage1/smoke/frame1d_dual.json --sample-root /home/pzz/data/CO3Dv2_sample --categories apple --max-sequences 1 --min-num-images 10",
+    "hybrid2d_avg": "/home/pzz/miniforge3/envs/sparsevggt/bin/python -m evaluation.evaluate_co3d --attention sparse --sparse-backend int8_fp16_sparse --sparse-ratio 0.5 --layer-sparsity-profile /home/pzz/sparsevggt/results/layerwise_concentration_stage2/co3d_sample_pooled_qk_profile.json --layer-sparsity-min 0.3 --layer-sparsity-max 0.7 --layer-sparsity-amplitude 0.2 --pool-mode avg --task-policy none --selection-scope row --token-layout hybrid_2d --dtype float16 --seed 0 --profile --output /home/pzz/sparsevggt/results/hybrid_2d_stage1/smoke/hybrid2d_avg.json --sample-root /home/pzz/data/CO3Dv2_sample --categories apple --max-sequences 1 --min-num-images 10",
+    "hybrid2d_avg_head_global": "/home/pzz/miniforge3/envs/sparsevggt/bin/python -m evaluation.evaluate_co3d --attention sparse --sparse-backend int8_fp16_sparse --sparse-ratio 0.5 --layer-sparsity-profile /home/pzz/sparsevggt/results/layerwise_concentration_stage2/co3d_sample_pooled_qk_profile.json --layer-sparsity-min 0.3 --layer-sparsity-max 0.7 --layer-sparsity-amplitude 0.2 --pool-mode avg --task-policy none --selection-scope head_global --token-layout hybrid_2d --dtype float16 --seed 0 --profile --output /home/pzz/sparsevggt/results/hybrid_2d_stage1/smoke/hybrid2d_avg_head_global.json --sample-root /home/pzz/data/CO3Dv2_sample --categories apple --max-sequences 1 --min-num-images 10",
+    "hybrid2d_dual": "/home/pzz/miniforge3/envs/sparsevggt/bin/python -m evaluation.evaluate_co3d --attention sparse --sparse-backend int8_fp16_sparse --sparse-ratio 0.5 --layer-sparsity-profile /home/pzz/sparsevggt/results/layerwise_concentration_stage2/co3d_sample_pooled_qk_profile.json --layer-sparsity-min 0.3 --layer-sparsity-max 0.7 --layer-sparsity-amplitude 0.2 --pool-mode dual_budget --task-policy none --selection-scope row --token-layout hybrid_2d --dtype float16 --seed 0 --profile --output /home/pzz/sparsevggt/results/hybrid_2d_stage1/smoke/hybrid2d_dual.json --sample-root /home/pzz/data/CO3Dv2_sample --categories apple --max-sequences 1 --min-num-images 10",
+    "hybrid2d_dual_head_global": "/home/pzz/miniforge3/envs/sparsevggt/bin/python -m evaluation.evaluate_co3d --attention sparse --sparse-backend int8_fp16_sparse --sparse-ratio 0.5 --layer-sparsity-profile /home/pzz/sparsevggt/results/layerwise_concentration_stage2/co3d_sample_pooled_qk_profile.json --layer-sparsity-min 0.3 --layer-sparsity-max 0.7 --layer-sparsity-amplitude 0.2 --pool-mode dual_budget --task-policy none --selection-scope head_global --token-layout hybrid_2d --dtype float16 --seed 0 --profile --output /home/pzz/sparsevggt/results/hybrid_2d_stage1/smoke/hybrid2d_dual_head_global.json --sample-root /home/pzz/data/CO3Dv2_sample --categories apple --max-sequences 1 --min-num-images 10"
+  },
+  "inputs_match": true,
+  "layouts": {
+    "frame1d_avg": {
+      "interior_ratio_mean": null,
+      "interior_ratio_min": null,
+      "mixed_k_mean": null,
+      "mixed_q_mean": null
+    },
+    "frame1d_dual": {
+      "interior_ratio_mean": null,
+      "interior_ratio_min": null,
+      "mixed_k_mean": null,
+      "mixed_q_mean": null
+    },
+    "hybrid2d_avg": {
+      "interior_ratio_mean": 0.8139904610492846,
+      "interior_ratio_min": 0.8139904610492846,
+      "mixed_k_mean": 9.0,
+      "mixed_q_mean": 9.0
+    },
+    "hybrid2d_avg_head_global": {
+      "interior_ratio_mean": 0.8139904610492846,
+      "interior_ratio_min": 0.8139904610492846,
+      "mixed_k_mean": 9.0,
+      "mixed_q_mean": 9.0
+    },
+    "hybrid2d_dual": {
+      "interior_ratio_mean": 0.8139904610492846,
+      "interior_ratio_min": 0.8139904610492846,
+      "mixed_k_mean": 9.0,
+      "mixed_q_mean": 9.0
+    },
+    "hybrid2d_dual_head_global": {
+      "interior_ratio_mean": 0.8139904610492846,
+      "interior_ratio_min": 0.8139904610492846,
+      "mixed_k_mean": 9.0,
+      "mixed_q_mean": 9.0
+    }
+  },
+  "results": {
+    "frame1d_avg": {
+      "actual_sparsity_max": 0.5,
+      "actual_sparsity_mean": 0.5,
+      "actual_sparsity_min": 0.5,
+      "auc": {
+        "15": 8.000000000000002,
+        "3": 4.444444444444445,
+        "30": 11.037037037037036,
+        "5": 5.333333333333333
+      },
+      "e2e_mean_ms": 761.009463109076,
+      "e2e_median_ms": 761.009463109076,
+      "num_categories": 1,
+      "num_sequences": 1,
+      "peak_memory_mean_gib": 6.422585964202881,
+      "profile_mean_ms": {
+        "attention_kernel": 8.625504061579704,
+        "backend_total": 359.58752077817917,
+        "mask": 18.026016127318144,
+        "selector": 7.6319038942456245
+      }
+    },
+    "frame1d_dual": {
+      "actual_sparsity_max": 0.5,
+      "actual_sparsity_mean": 0.5,
+      "actual_sparsity_min": 0.5,
+      "auc": {
+        "15": 11.555555555555555,
+        "3": 7.4074074074074066,
+        "30": 13.111111111111109,
+        "5": 8.0
+      },
+      "e2e_mean_ms": 773.9469008520246,
+      "e2e_median_ms": 773.9469008520246,
+      "num_categories": 1,
+      "num_sequences": 1,
+      "peak_memory_mean_gib": 6.422881126403809,
+      "profile_mean_ms": {
+        "attention_kernel": 8.616192013025284,
+        "backend_total": 355.6271907389164,
+        "mask": 21.544704526662827,
+        "selector": 12.443903893232346
+      }
+    },
+    "hybrid2d_avg": {
+      "actual_sparsity_max": 0.5,
+      "actual_sparsity_mean": 0.5,
+      "actual_sparsity_min": 0.5,
+      "auc": {
+        "15": 11.703703703703702,
+        "3": 5.925925925925926,
+        "30": 12.962962962962962,
+        "5": 8.444444444444443
+      },
+      "e2e_mean_ms": 774.9739731661975,
+      "e2e_median_ms": 774.9739731661975,
+      "num_categories": 1,
+      "num_sequences": 1,
+      "peak_memory_mean_gib": 6.42435359954834,
+      "profile_mean_ms": {
+        "attention_kernel": 8.61030401289463,
+        "backend_total": 355.6395785808563,
+        "mask": 12.015039809048176,
+        "selector": 7.849600195884705
+      }
+    },
+    "hybrid2d_avg_head_global": {
+      "actual_sparsity_max": 0.5,
+      "actual_sparsity_mean": 0.5,
+      "actual_sparsity_min": 0.5,
+      "auc": {
+        "15": 10.370370370370368,
+        "3": 4.444444444444445,
+        "30": 12.370370370370368,
+        "5": 5.333333333333333
+      },
+      "e2e_mean_ms": 792.9331511259079,
+      "e2e_median_ms": 792.9331511259079,
+      "num_categories": 1,
+      "num_sequences": 1,
+      "peak_memory_mean_gib": 6.42435359954834,
+      "profile_mean_ms": {
+        "attention_kernel": 9.1249920129776,
+        "backend_total": 356.9119509458542,
+        "mask": 27.4413435831666,
+        "selector": 8.085344083607197
+      }
+    },
+    "hybrid2d_dual": {
+      "actual_sparsity_max": 0.5,
+      "actual_sparsity_mean": 0.5,
+      "actual_sparsity_min": 0.5,
+      "auc": {
+        "15": 10.96296296296296,
+        "3": 3.7037037037037033,
+        "30": 12.296296296296296,
+        "5": 6.222222222222222
+      },
+      "e2e_mean_ms": 783.1470109522343,
+      "e2e_median_ms": 783.1470109522343,
+      "num_categories": 1,
+      "num_sequences": 1,
+      "peak_memory_mean_gib": 6.424648761749268,
+      "profile_mean_ms": {
+        "attention_kernel": 8.616735994815826,
+        "backend_total": 356.53501212596893,
+        "mask": 15.038015589118004,
+        "selector": 12.220415726304054
+      }
+    },
+    "hybrid2d_dual_head_global": {
+      "actual_sparsity_max": 0.5,
+      "actual_sparsity_mean": 0.5,
+      "actual_sparsity_min": 0.5,
+      "auc": {
+        "15": 11.555555555555555,
+        "3": 6.666666666666667,
+        "30": 12.592592592592592,
+        "5": 8.0
+      },
+      "e2e_mean_ms": 798.7884320318699,
+      "e2e_median_ms": 798.7884320318699,
+      "num_categories": 1,
+      "num_sequences": 1,
+      "peak_memory_mean_gib": 6.424648761749268,
+      "profile_mean_ms": {
+        "attention_kernel": 8.778079986572266,
+        "backend_total": 360.0048559308052,
+        "mask": 26.37932798266411,
+        "selector": 12.566208198666573
+      }
+    }
+  },
+  "stage": "smoke",
+  "target_sparse_ratio": 0.5
+}
