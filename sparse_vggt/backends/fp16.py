@@ -12,5 +12,15 @@ def run(
     block_mask: torch.Tensor,
     *,
     scale: float,
+    query_valid_mask: torch.Tensor | None = None,
+    key_valid_mask: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    return fp16_block_sparse_attention(query, key, value, block_mask, scale=scale)
+    return fp16_block_sparse_attention(
+        query,
+        key,
+        value,
+        block_mask,
+        scale=scale,
+        query_valid_mask=query_valid_mask,
+        key_valid_mask=key_valid_mask,
+    )

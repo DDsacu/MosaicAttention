@@ -71,6 +71,8 @@ def evaluate_reconstruction(
     metric_percentile: float = 0.0,
     max_metric_points: int = 0,
     seed: int = 0,
+    compute_normals: bool = True,
+    workers: int = -1,
 ) -> dict[str, Any]:
     predicted_points = np.asarray(predicted_points, dtype=np.float64)
     confidence = np.asarray(confidence, dtype=np.float64)
@@ -116,9 +118,11 @@ def evaluate_reconstruction(
         raise ValueError("Empty point cloud after filtering")
 
     gt_tree = cKDTree(ground_truth)
-    accuracy_distance, accuracy_index = gt_tree.query(reconstructed, workers=-1)
+    accuracy_distance, accuracy_index = gt_tree.query(reconstructed, workers=workers)
     reconstructed_tree = cKDTree(reconstructed)
-    completion_distance, completion_index = reconstructed_tree.query(ground_truth, workers=-1)
+    completion_distance, completion_index = reconstructed_tree.query(
+        ground_truth, workers=workers
+    )
     result: dict[str, Any] = {
         "accuracy": float(np.mean(accuracy_distance)),
         "accuracy_median": float(np.median(accuracy_distance)),
@@ -137,8 +141,8 @@ def evaluate_reconstruction(
         },
     }
 
-    predicted_normals = _estimate_normals(reconstructed)
-    ground_truth_normals = _estimate_normals(ground_truth)
+    predicted_normals = _estimate_normals(reconstructed) if compute_normals else None
+    ground_truth_normals = _estimate_normals(ground_truth) if compute_normals else None
     if predicted_normals is not None and ground_truth_normals is not None:
         normal_accuracy = np.abs(
             np.sum(ground_truth_normals[accuracy_index] * predicted_normals, axis=1)
@@ -155,5 +159,9 @@ def evaluate_reconstruction(
             }
         )
     else:
-        result["normal_metrics"] = "not computed (install open3d)"
+        result["normal_metrics"] = (
+            "disabled by protocol"
+            if not compute_normals
+            else "not computed (install open3d)"
+        )
     return result

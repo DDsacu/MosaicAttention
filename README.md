@@ -1,4 +1,4 @@
-# Sparse-VGGT
+# Sparse-VGGT / MosaicAttention
 
 Research code for mixed-precision block-sparse global attention in
 [VGGT](https://github.com/facebookresearch/vggt). The repository is organized
@@ -9,6 +9,68 @@ configuration-driven.
 > Status: research prototype. The current implementation supports inference on
 > NVIDIA CUDA GPUs and is not a training replacement for dense VGGT.
 
+## Paper method
+
+The frozen VGGT method is **MosaicAttention**. It allocates one fixed sparse
+attention budget at three levels:
+
+1. a camera-pose sensitivity profile assigns non-uniform sparsity to all 24
+   global-attention layers;
+2. Avg/Max DraftMaps and a frozen Conditional-Dual ridge scorer estimate block
+   utility in layers 12--15, using frame-local ragged-2D regions; the other
+   layers retain the stable frame-major 1D Dual selector;
+3. row-safe all-head selection lets heads share the remaining budget while
+   retaining at least one patch block per query row.
+
+The current formal profile is the test-sequence-disjoint 69-column model in
+`results/clean_dual_calibration_v1/profile.json`. It keeps the seven block
+features used by the reported task results, including the now-redundant
+`agreement` feature. Removing that feature and enabling 111-column static
+interactions are ablations, not silently substituted paper configurations.
+
+At execution time, `fp16_sparse` is the same-mask accuracy reference and
+`evg_d64_int8_fp8_sparse` is the optimized INT8-QK/FP8-PV backend. Both consume
+the same binary Q128xK64 mask. The primary operating point is 50% target
+sparsity; a separately frozen 75% schedule/profile is retained for the tradeoff
+table.
+
+### Formal code path
+
+| Stage | Implementation |
+|---|---|
+| Frozen paper preset | `sparse_vggt/paper_method.py` |
+| VGGT patching/profile loading | `sparse_vggt/integration/vggt.py` |
+| QKV, DraftMap and sparse-forward orchestration | `sparse_vggt/integration/attention.py` |
+| Frame-local ragged-2D partition/packing | `sparse_vggt/anemoi_ragged_2d.py` |
+| Conditional Avg/Max scorer | `sparse_vggt/dynamic_dual_calibration.py` |
+| Exact row-safe all-head mask | `sparse_vggt/anemoi_ragged_2d_inference.py`, `sparse_vggt/mask.py` |
+| Anemoi fused Avg/Max DraftMap bridge | `sparse_vggt/anemoi_selector.py` |
+| FP16 reference / INT8-FP8 executor | `sparse_vggt/backends/fp16.py`, `sparse_vggt/backends/evg_d64.py` |
+
+The complete data flow and mathematical definitions are documented in
+[`results/DUAL_CALIBRATOR_DATAFLOW_REPORT.md`](results/DUAL_CALIBRATOR_DATAFLOW_REPORT.md).
+The clean calibration protocol, task results, exact commands, and validity
+boundaries are in
+[`results/clean_dual_calibration_v1/REPORT.md`](results/clean_dual_calibration_v1/REPORT.md).
+
+### Programmatic use
+
+```python
+from sparse_vggt import build_mosaic_attention_config, enable_sparse_global_attention
+
+config = build_mosaic_attention_config(
+    "results/clean_dual_calibration_v1/profile.json",
+    sparse_ratio=0.5,
+    backend="fp16_sparse",  # same-mask accuracy reference
+)
+runtime = enable_sparse_global_attention(model, config)
+```
+
+For the optimized executor, select `backend="evg_d64_int8_fp8_sparse"` and set
+both `SPARSEVGGT_ANEMOI_ROOT` and `SPARSEVGGT_EVG_ROOT` to the validated Anemoi
+checkout. Use `profile_s75.json` together with `sparse_ratio=0.75`; do not mix a
+profile and schedule trained for different target sparsities.
+
 ## Implemented backends
 
 | Name | QK | PV | Accumulator |
@@ -16,9 +78,10 @@ configuration-driven.
 | `fp16_sparse` | FP16 | FP16 | FP32 online softmax, FP16 output |
 | `int8_fp16_sparse` | INT8 + scale | FP16 | FP16 |
 | `int8_fp8_sparse` | INT8 + scale | E4M3 FP8 + scale | FP16 |
+| `evg_d64_int8_fp8_sparse` | INT8 + scale | E4M3 FP8 + scale | Anemoi SM89 D64 |
 
 The mask is selected once per global-attention layer and can be captured and
-replayed unchanged across all three backends.
+replayed unchanged across the backends.
 
 ## Repository layout
 
@@ -103,8 +166,8 @@ The benchmark reports:
 
 ## Attribution
 
-This project builds on VGGT and SpargeAttn. Please follow their licenses and
-cite the upstream work. VGGT is described in:
+This project builds on VGGT, SpargeAttn, DraftAttention, and Anemoi. Please
+follow their licenses and cite the upstream work. VGGT is described in:
 
 ```bibtex
 @inproceedings{wang2025vggt,

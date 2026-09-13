@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from functools import partial
+import json
+from pathlib import Path
 from types import MethodType
 from typing import Any
 
@@ -29,24 +31,75 @@ def enable_sparse_global_attention(
         mask_mode=config.mask_mode,
         profile=config.profile,
         run_selector_on_replay=config.run_selector_on_replay,
+        evg_fp16_fraction=config.evg_fp16_fraction,
+        fake_fp8_fraction=config.fake_fp8_fraction,
+        fake_precision_policy=config.fake_precision_policy,
+        fake_precision_seed=config.fake_precision_seed,
+        reuse_backend_workspaces=config.reuse_backend_workspaces,
+        evg_route_cache_mode=config.evg_route_cache_mode,
     )
     runtime.set_backend(config.backend)
     runtime.set_mask_mode(config.mask_mode)
     runtime.profile = config.profile
     runtime.run_selector_on_replay = config.run_selector_on_replay
+    runtime.evg_fp16_fraction = config.evg_fp16_fraction
+    runtime.fake_fp8_fraction = config.fake_fp8_fraction
+    runtime.fake_precision_policy = config.fake_precision_policy
+    runtime.fake_precision_seed = config.fake_precision_seed
+    runtime.reuse_backend_workspaces = config.reuse_backend_workspaces
+    runtime.evg_route_cache_mode = config.evg_route_cache_mode
+
+    if config.dynamic_selector_profile is not None:
+        from sparse_vggt.dynamic_dual_calibration import ConditionalDualCalibrator
+
+        profile = json.loads(Path(config.dynamic_selector_profile).read_text(encoding="utf-8"))
+        metadata = profile.get("conditional_calibrators")
+        if not isinstance(metadata, dict) or not metadata:
+            raise ValueError("dynamic selector profile has no conditional_calibrators")
+        runtime.dynamic_calibrators = {
+            int(layer_id): ConditionalDualCalibrator.from_metadata(model_metadata)
+            for layer_id, model_metadata in metadata.items()
+        }
 
     aggregator = _get_aggregator(model_or_aggregator)
     num_layers = len(aggregator.global_blocks)
     layer_ratios = config.layer_sparse_ratios
+    if config.token_layout in (
+        "temporal_ragged_3d_stage2",
+        "anemoi_ragged_2d_calibrated",
+    ) and layer_ratios is None:
+        if config.sparse_ratio is None:
+            raise ValueError("Ragged layouts require a scalar or per-layer sparsity schedule")
+        # The opt-in Stage-2 experiment uses the same integer network-budget
+        # allocator as explicit layer-wise schedules.  This prevents temporal
+        # Q-row rounding from silently changing the requested amount of work.
+        layer_ratios = (config.sparse_ratio,) * num_layers
     if layer_ratios is not None and len(layer_ratios) != num_layers:
         raise ValueError(
             f"Expected {num_layers} layer sparsity ratios, got {len(layer_ratios)}"
         )
     runtime.set_layer_sparse_ratios(layer_ratios)
+    enabled_layers = None if config.sparse_layer_ids is None else set(config.sparse_layer_ids)
+    if enabled_layers is not None and any(layer_id >= num_layers for layer_id in enabled_layers):
+        raise ValueError(f"sparse_layer_ids must be smaller than {num_layers}")
+    if config.token_layout == "temporal_ragged_3d_stage2" and any(
+        layer_id >= num_layers for layer_id in config.temporal_ragged_layer_ids
+    ):
+        raise ValueError(f"temporal_ragged_layer_ids must be smaller than {num_layers}")
+    if config.token_layout == "anemoi_ragged_2d_calibrated" and any(
+        layer_id >= num_layers for layer_id in runtime.dynamic_calibrators
+    ):
+        raise ValueError(f"dynamic calibrator layer ids must be smaller than {num_layers}")
     for layer_id, block in enumerate(aggregator.global_blocks):
         attention = block.attn
         if not hasattr(attention, "_sparse_vggt_original_forward"):
             attention._sparse_vggt_original_forward = attention.forward
+        if enabled_layers is not None and layer_id not in enabled_layers:
+            # Repeated calibration calls may select a different single layer.
+            # Restore non-selected layers instead of leaving an old sparse
+            # forward installed from the previous sensitivity trial.
+            attention.forward = attention._sparse_vggt_original_forward
+            continue
         forward = partial(
             sparse_global_attention_forward,
             layer_id=layer_id,

@@ -118,6 +118,41 @@ class LayerSparsityScheduleTest(unittest.TestCase):
         self.assertEqual(removed, round(total * 0.3))
         self.assertAlmostEqual(runtime.actual_global_sparsity(), 0.3)
 
+    def test_all_heads_global_exact_masks_keep_special_blocks_and_hit_target(self):
+        ratios = (0.3,) * 24
+        runtime = SparseAttentionRuntime()
+        runtime.set_layer_sparse_ratios(ratios)
+        query = torch.randn(1, 2, 256, 64)
+        key = torch.randn(1, 2, 276, 64)
+        probabilities = torch.tensor(
+            [
+                [
+                    [[0.9, 0.8, 0.7, 0.6], [0.5, 0.1, 0.0, -0.1]],
+                    [[0.4, 0.3, 0.2, 0.1], [0.35, 0.25, 0.15, 0.05]],
+                ]
+            ]
+        )
+        masks = []
+        for layer_id in range(24):
+            mask = resolve_block_mask(
+                query,
+                key,
+                probabilities,
+                layer_id=layer_id,
+                runtime=runtime,
+                sparse_ratio=ratios[layer_id],
+                cdf_threshold=None,
+                patch_key_len=256,
+                exact_layer_budget=True,
+                selection_scope="all_heads_global",
+            )
+            masks.append(mask)
+            self.assertTrue(mask[..., 4].all())
+        removed = sum(mask.numel() - int(mask.sum()) for mask in masks)
+        total = sum(mask.numel() for mask in masks)
+        self.assertEqual(removed, round(total * 0.3))
+        self.assertAlmostEqual(runtime.actual_global_sparsity(), 0.3)
+
 
 if __name__ == "__main__":
     unittest.main()

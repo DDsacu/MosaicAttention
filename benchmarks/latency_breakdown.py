@@ -149,11 +149,24 @@ def main():
         prof = runtime.resolve_profile()
         ks = [x["latency_ms"] for x in prof if x["stage"] == "attention_kernel"]
         ts = [x["latency_ms"] for x in prof if x["stage"] == "backend_total"]
+        stage_totals = {
+            stage: sum(
+                x["latency_ms"] for x in prof if x["stage"] == stage
+            )
+            / a.runs
+            for stage in (
+                "backend_route",
+                "backend_pad",
+                "backend_quant",
+                "backend_native",
+            )
+        }
         result["backends"][name] = {
             "breakdown": b,
             "kernel_ms": sum(ks) / a.runs,
             "backend_total_ms": sum(ts) / a.runs,
             "prep_ms": (sum(ts) - sum(ks)) / a.runs,
+            "backend_stage_ms": stage_totals,
         }
         runtime.profile = False
     (out / "latency_breakdown.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -75,6 +75,51 @@ def concentration_scores_to_ratios(
     )
 
 
+def sensitivity_scores_to_ratios(
+    scores: Sequence[float],
+    *,
+    target_mean: float,
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    amplitude: float = 0.2,
+) -> tuple[float, ...]:
+    """Map larger causal task sensitivity to lower layer sparsity.
+
+    This is intentionally separate from ``concentration_scores_to_ratios``:
+    concentration estimates how easy an attention map may be to compress,
+    whereas sensitivity measures the downstream cost when a layer is actually
+    sparsified.  Keeping two entry points prevents accidental reinterpretation
+    of historical concentration profiles.
+    """
+    if amplitude < 0.0:
+        raise ValueError("amplitude must be non-negative")
+    numeric = tuple(float(score) for score in scores)
+    if not numeric:
+        raise ValueError("At least one sensitivity score is required")
+    if any(not math.isfinite(score) for score in numeric):
+        raise ValueError("Sensitivity scores must be finite")
+    order = sorted(range(len(numeric)), key=lambda index: (numeric[index], index))
+    ranks = [0.0] * len(numeric)
+    start = 0
+    while start < len(order):
+        end = start + 1
+        while end < len(order) and numeric[order[end]] == numeric[order[start]]:
+            end += 1
+        average_rank = (start + end - 1) / 2.0
+        for position in range(start, end):
+            ranks[order[position]] = average_rank
+        start = end
+    denominator = max(len(numeric) - 1, 1)
+    centered = tuple(2.0 * rank / denominator - 1.0 for rank in ranks)
+    raw = tuple(target_mean - amplitude * value for value in centered)
+    return project_to_bounded_mean(
+        raw,
+        target_mean=target_mean,
+        minimum=minimum,
+        maximum=maximum,
+    )
+
+
 def allocate_integer_removal_budget(
     layer_ratios: Sequence[float],
     *,

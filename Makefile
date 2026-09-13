@@ -1,4 +1,4 @@
-.PHONY: install install-kernels apply-kernel-patches test test-cuda lint benchmark
+.PHONY: install install-kernels apply-kernel-patches test test-cuda lint benchmark preview
 
 install:
 	python -m pip install -e ".[dev,benchmark]"
@@ -20,3 +20,6 @@ lint:
 
 benchmark:
 	python benchmarks/benchmark_vggt.py --config configs/vggt_4frames_50.yaml
+
+preview:
+	python3 -m evaluation.serve_visual_results --latest --port 8765

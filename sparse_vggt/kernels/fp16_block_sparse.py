@@ -21,6 +21,8 @@ def _forward(
     value,
     block_mask,
     output,
+    query_valid,
+    key_valid,
     stride_qb,
     stride_qh,
     stride_qt,
@@ -43,6 +45,8 @@ def _forward(
     HEAD_DIM: tl.constexpr,
     Q_BLOCK: tl.constexpr,
     K_BLOCK: tl.constexpr,
+    HAS_QUERY_VALID: tl.constexpr,
+    HAS_KEY_VALID: tl.constexpr,
 ):
     query_block = tl.program_id(0)
     head = tl.program_id(1).to(tl.int64)
@@ -58,7 +62,14 @@ def _forward(
         + query_offsets[:, None] * stride_qt
         + dim_offsets[None, :]
     )
-    query_tile = tl.load(query_ptrs, mask=query_offsets[:, None] < query_len, other=0.0)
+    valid_queries = query_offsets < query_len
+    if HAS_QUERY_VALID:
+        valid_queries = valid_queries & tl.load(
+            query_valid + query_offsets,
+            mask=query_offsets < query_len,
+            other=False,
+        ).to(tl.int1)
+    query_tile = tl.load(query_ptrs, mask=valid_queries[:, None], other=0.0)
     running_max = tl.full([Q_BLOCK], -float("inf"), dtype=tl.float32)
     running_sum = tl.zeros([Q_BLOCK], dtype=tl.float32)
     accumulator = tl.zeros([Q_BLOCK, HEAD_DIM], dtype=tl.float32)
@@ -76,6 +87,12 @@ def _forward(
         if selected:
             current_key_offsets = key_start + key_offsets
             valid_keys = current_key_offsets < key_len
+            if HAS_KEY_VALID:
+                valid_keys = valid_keys & tl.load(
+                    key_valid + current_key_offsets,
+                    mask=current_key_offsets < key_len,
+                    other=False,
+                ).to(tl.int1)
             key_ptrs = (
                 key
                 + batch * stride_kb
@@ -108,6 +125,7 @@ def _forward(
     safe_sum = tl.where(running_sum > 0.0, running_sum, 1.0)
     result = accumulator / safe_sum[:, None]
     result = tl.where((running_sum > 0.0)[:, None], result, 0.0)
+    result = tl.where(valid_queries[:, None], result, 0.0)
     output_ptrs = (
         output
         + batch * stride_ob
@@ -126,8 +144,15 @@ def fp16_block_sparse_attention(
     block_mask: torch.Tensor,
     *,
     scale: float | None = None,
+    query_valid_mask: torch.Tensor | None = None,
+    key_valid_mask: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Run non-causal FP16 attention over selected 128x64 blocks."""
+    """Run non-causal FP16 attention over selected 128x64 blocks.
+
+    ``query_valid_mask`` and ``key_valid_mask`` describe internal physical
+    packing slots.  They are optional so the stable frame-major path compiles
+    and executes exactly as before.
+    """
     if not (query.is_cuda and key.is_cuda and value.is_cuda and block_mask.is_cuda):
         raise ValueError("The FP16 sparse backend requires CUDA tensors")
     if query.ndim != 4 or key.ndim != 4 or value.ndim != 4:
@@ -150,10 +175,43 @@ def fp16_block_sparse_attention(
     if tuple(block_mask.shape) != expected_mask:
         raise ValueError(f"Expected mask {expected_mask}, got {tuple(block_mask.shape)}")
 
+    def _validate_valid_mask(
+        valid_mask: torch.Tensor | None,
+        *,
+        expected_length: int,
+        name: str,
+    ) -> torch.Tensor | None:
+        if valid_mask is None:
+            return None
+        if not valid_mask.is_cuda or valid_mask.device != query.device:
+            raise ValueError(f"{name} must be a CUDA tensor on {query.device}")
+        if valid_mask.dtype != torch.bool or valid_mask.ndim != 1:
+            raise ValueError(f"{name} must be a 1-D boolean tensor")
+        if valid_mask.numel() != expected_length:
+            raise ValueError(
+                f"{name} must contain {expected_length} entries, got {valid_mask.numel()}"
+            )
+        return valid_mask.contiguous()
+
+    query_valid_mask = _validate_valid_mask(
+        query_valid_mask,
+        expected_length=query_len,
+        name="query_valid_mask",
+    )
+    key_valid_mask = _validate_valid_mask(
+        key_valid_mask,
+        expected_length=key_len,
+        name="key_valid_mask",
+    )
+
     query = query.contiguous()
     key = key.contiguous()
     value = value.contiguous()
     block_mask = block_mask.contiguous()
+    # Triton still requires a pointer argument for constexpr-disabled paths;
+    # the boolean block mask is a safe dummy pointer and is never dereferenced.
+    query_valid_pointer = block_mask if query_valid_mask is None else query_valid_mask
+    key_valid_pointer = block_mask if key_valid_mask is None else key_valid_mask
     output = torch.empty_like(query)
     grid = (triton.cdiv(query_len, Q_BLOCK_SIZE), heads, batch)
     _forward[grid](
@@ -162,6 +220,8 @@ def fp16_block_sparse_attention(
         value,
         block_mask,
         output,
+        query_valid_pointer,
+        key_valid_pointer,
         query.stride(0),
         query.stride(1),
         query.stride(2),
@@ -184,6 +244,8 @@ def fp16_block_sparse_attention(
         HEAD_DIM=head_dim,
         Q_BLOCK=Q_BLOCK_SIZE,
         K_BLOCK=K_BLOCK_SIZE,
+        HAS_QUERY_VALID=query_valid_mask is not None,
+        HAS_KEY_VALID=key_valid_mask is not None,
         num_warps=4 if head_dim == 64 else 8,
         num_stages=4,
     )

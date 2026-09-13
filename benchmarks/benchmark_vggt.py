@@ -151,12 +151,26 @@ def profile_summary(runtime: SparseAttentionRuntime, runs: int) -> dict[str, flo
         raise AssertionError(
             f"Expected {expected} records/stage, got kernel={len(kernels)}, total={len(totals)}"
         )
-    return {
+    summary = {
         "kernel_per_forward_ms": sum(kernels) / runs,
         "kernel_per_layer_ms": statistics.fmean(kernels),
         "backend_per_forward_ms": sum(totals) / runs,
         "backend_per_layer_ms": statistics.fmean(totals),
     }
+    # P0 uses identical stage names for EVG and Sparge. Missing stages (for
+    # example FP16 has no quantization) are reported as zero.
+    for stage in (
+        "backend_route",
+        "backend_pad",
+        "backend_quant",
+        "backend_native",
+    ):
+        samples = [item["latency_ms"] for item in records if item["stage"] == stage]
+        summary[f"{stage}_per_forward_ms"] = sum(samples) / runs
+        summary[f"{stage}_per_layer_ms"] = (
+            statistics.fmean(samples) if samples else 0.0
+        )
+    return summary
 
 
 def write_plots(results: dict[str, Any], output_dir: Path) -> None:

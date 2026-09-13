@@ -1,0 +1,157 @@
+{
+  "amplitude": 0.2,
+  "layers": [
+    {
+      "layer_id": 0,
+      "sensitivity_score": 0.0067801325567415915,
+      "sparse_ratio": 0.49130434782608684
+    },
+    {
+      "layer_id": 1,
+      "sensitivity_score": 0.012416592496447266,
+      "sparse_ratio": 0.3173913043478259
+    },
+    {
+      "layer_id": 2,
+      "sensitivity_score": 0.006554605579003692,
+      "sparse_ratio": 0.5086956521739129
+    },
+    {
+      "layer_id": 3,
+      "sensitivity_score": 0.002534900142927654,
+      "sparse_ratio": 0.6478260869565217
+    },
+    {
+      "layer_id": 4,
+      "sensitivity_score": 0.004624098009662703,
+      "sparse_ratio": 0.5956521739130434
+    },
+    {
+      "layer_id": 5,
+      "sensitivity_score": 0.005367077032860834,
+      "sparse_ratio": 0.5782608695652173
+    },
+    {
+      "layer_id": 6,
+      "sensitivity_score": 0.0025524951532133857,
+      "sparse_ratio": 0.6304347826086956
+    },
+    {
+      "layer_id": 7,
+      "sensitivity_score": 0.0023792088657501155,
+      "sparse_ratio": 0.6652173913043478
+    },
+    {
+      "layer_id": 8,
+      "sensitivity_score": 0.005941196688218043,
+      "sparse_ratio": 0.5608695652173912
+    },
+    {
+      "layer_id": 9,
+      "sensitivity_score": 0.008079667607671582,
+      "sparse_ratio": 0.3695652173913042
+    },
+    {
+      "layer_id": 10,
+      "sensitivity_score": 0.007952360075432808,
+      "sparse_ratio": 0.3869565217391303
+    },
+    {
+      "layer_id": 11,
+      "sensitivity_score": 0.006959463719977066,
+      "sparse_ratio": 0.4739130434782608
+    },
+    {
+      "layer_id": 12,
+      "sensitivity_score": 0.006456205138238147,
+      "sparse_ratio": 0.526086956521739
+    },
+    {
+      "layer_id": 13,
+      "sensitivity_score": 0.007820143166463822,
+      "sparse_ratio": 0.4043478260869564
+    },
+    {
+      "layer_id": 14,
+      "sensitivity_score": 0.012345132906921208,
+      "sparse_ratio": 0.3347826086956521
+    },
+    {
+      "layer_id": 15,
+      "sensitivity_score": 0.0075863941572606565,
+      "sparse_ratio": 0.4217391304347825
+    },
+    {
+      "layer_id": 16,
+      "sensitivity_score": 0.007238955446518957,
+      "sparse_ratio": 0.4391304347826086
+    },
+    {
+      "layer_id": 17,
+      "sensitivity_score": 0.006961214053444564,
+      "sparse_ratio": 0.45652173913043465
+    },
+    {
+      "layer_id": 18,
+      "sensitivity_score": 0.012240609526634217,
+      "sparse_ratio": 0.3521739130434781
+    },
+    {
+      "layer_id": 19,
+      "sensitivity_score": 0.0022346572717651726,
+      "sparse_ratio": 0.6826086956521739
+    },
+    {
+      "layer_id": 20,
+      "sensitivity_score": 0.0060304633690975605,
+      "sparse_ratio": 0.5434782608695651
+    },
+    {
+      "layer_id": 21,
+      "sensitivity_score": 0.017901913728564978,
+      "sparse_ratio": 0.3
+    },
+    {
+      "layer_id": 22,
+      "sensitivity_score": 0.004462926532141864,
+      "sparse_ratio": 0.6130434782608695
+    },
+    {
+      "layer_id": 23,
+      "sensitivity_score": 4.436996096046641e-06,
+      "sparse_ratio": 0.6999999999999998
+    }
+  ],
+  "mapping": "higher causal pose sensitivity -> lower sparsity",
+  "maximum": 0.7,
+  "minimum": 0.3,
+  "ratios": [
+    0.49130434782608684,
+    0.3173913043478259,
+    0.5086956521739129,
+    0.6478260869565217,
+    0.5956521739130434,
+    0.5782608695652173,
+    0.6304347826086956,
+    0.6652173913043478,
+    0.5608695652173912,
+    0.3695652173913042,
+    0.3869565217391303,
+    0.4739130434782608,
+    0.526086956521739,
+    0.4043478260869564,
+    0.3347826086956521,
+    0.4217391304347825,
+    0.4391304347826086,
+    0.45652173913043465,
+    0.3521739130434781,
+    0.6826086956521739,
+    0.5434782608695651,
+    0.3,
+    0.6130434782608695,
+    0.6999999999999998
+  ],
+  "schema_version": 1,
+  "source_profile": "/home/pzz/sparsevggt/results/mask_selection_p0_p3/p1_causal_sensitivity_profile.json",
+  "target_mean": 0.5
+}

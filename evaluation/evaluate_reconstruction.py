@@ -15,9 +15,8 @@ from evaluation.common import (
     write_json_atomic,
 )
 from evaluation.model_runner import (
-    VGGTInferenceRunner,
     add_runner_arguments,
-    runner_config_from_args,
+    build_runner,
 )
 from evaluation.preprocessing import prepare_rgbd_frames
 from evaluation.reconstruction_metrics import evaluate_reconstruction
@@ -46,6 +45,8 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--skip-normal-metrics", action="store_true")
+    parser.add_argument("--metric-workers", type=int, default=-1)
     add_runner_arguments(parser)
     return parser.parse_args()
 
@@ -99,10 +100,14 @@ def main() -> None:
 
         payload = json.loads(output.read_text(encoding="utf-8"))
 
-    runner = VGGTInferenceRunner(runner_config_from_args(args))
-    runner.model.camera_head = None
-    runner.model.depth_head = None
-    runner.model.track_head = None
+    runner = build_runner(args)
+    if runner.config.model_family == "omega":
+        # Omega needs both camera and dense heads to convert depth to world points.
+        runner.model.text_alignment_head = None
+    else:
+        runner.model.camera_head = None
+        runner.model.depth_head = None
+        runner.model.track_head = None
     model_metadata = runner.metadata()
     model_metadata["task"] = "point"
     payload["model"] = model_metadata
@@ -116,7 +121,12 @@ def main() -> None:
         if scene_name in payload["scenes"]:
             continue
         try:
-            prepared = prepare_rgbd_frames(records)
+            prepared = prepare_rgbd_frames(
+                records,
+                target_size=args.image_resolution if runner.config.model_family == "omega" else 518,
+                patch_size=16 if runner.config.model_family == "omega" else 14,
+                balanced=runner.config.model_family == "omega" and args.image_mode == "balanced",
+            )
             predictions, inference_stats = runner.infer(prepared.images)
             points = predictions["world_points"][0].detach().float().cpu().numpy()
             confidence = predictions["world_points_conf"][0].detach().float().cpu().numpy()
@@ -130,6 +140,8 @@ def main() -> None:
                 metric_percentile=args.metric_percentile,
                 max_metric_points=args.max_metric_points,
                 seed=args.seed + scene_index,
+                compute_normals=not args.skip_normal_metrics,
+                workers=args.metric_workers,
             )
             metrics["num_frames"] = len(records)
             metrics["inference"] = inference_stats

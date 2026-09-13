@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import statistics
 from pathlib import Path
 
@@ -19,9 +20,8 @@ from evaluation.common import (
     write_json_atomic,
 )
 from evaluation.model_runner import (
-    VGGTInferenceRunner,
     add_runner_arguments,
-    runner_config_from_args,
+    build_runner,
 )
 from evaluation.pose_inference import configure_camera_only, infer_w2c
 from evaluation.pose_metrics import pairwise_pose_errors, summarize_pose_errors
@@ -57,12 +57,12 @@ def parse_args():
     parser.add_argument("--max-scenes", type=int, default=0)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--resume", action="store_true")
     add_runner_arguments(parser)
     return parser.parse_args()
 
 
 def main() -> None:
-    from vggt.utils.load_fn import load_and_preprocess_images
 
     args = parse_args()
     seed_everything(args.seed)
@@ -84,7 +84,7 @@ def main() -> None:
     output = args.output or Path(
         f"evaluation/outputs/re10k_pose_{args.attention}_{args.sparse_backend}.json"
     )
-    runner = configure_camera_only(VGGTInferenceRunner(runner_config_from_args(args)))
+    runner = configure_camera_only(build_runner(args))
     payload = {
         "protocol": "Fast3R RealEstate10K split with direct VGGT camera-head poses",
         "metadata_root": str(metadata_root),
@@ -96,9 +96,46 @@ def main() -> None:
         "scenes": {},
         "skipped": {},
     }
-    all_rotation = []
-    all_translation = []
+    if args.resume and output.is_file():
+        previous = json.loads(output.read_text(encoding="utf-8"))
+        for key, expected in (
+            ("protocol", payload["protocol"]),
+            ("frames_root", payload["frames_root"]),
+            ("seed", payload["seed"]),
+            ("num_frames", payload["num_frames"]),
+        ):
+            if previous.get(key) != expected:
+                raise ValueError(
+                    f"Cannot resume {output}: {key}={previous.get(key)!r}, "
+                    f"expected {expected!r}"
+                )
+        for key in (
+            "attention",
+            "sparse_backend",
+            "pool_mode",
+            "sparse_ratio",
+            "selection_scope",
+            "task_policy",
+            "token_layout",
+            "keep_special_blocks",
+        ):
+            observed = previous.get("model", {}).get(key)
+            expected = payload["model"].get(key)
+            if observed != expected:
+                raise ValueError(
+                    f"Cannot resume {output}: model.{key}={observed!r}, "
+                    f"expected {expected!r}"
+                )
+        payload = previous
+    all_rotation = [
+        np.asarray(value["rotation_error"]) for value in payload["scenes"].values()
+    ]
+    all_translation = [
+        np.asarray(value["translation_error"]) for value in payload["scenes"].values()
+    ]
     for scene_name in tqdm(scene_names, desc="RealEstate10K"):
+        if scene_name in payload["scenes"] or scene_name in payload["skipped"]:
+            continue
         metadata_path = metadata_root / f"{scene_name}.txt"
         frame_dir = frames_root / scene_name
         if not metadata_path.is_file() or not frame_dir.is_dir():
@@ -113,7 +150,7 @@ def main() -> None:
         selected = stable_rng(args.seed, scene_name).sample(available, args.num_frames)
         selected.sort(key=lambda item: int(item[0]))
         timestamps = [item[0] for item in selected]
-        images = load_and_preprocess_images([str(item[1]) for item in selected])
+        images = runner.load_images([str(item[1]) for item in selected])
         gt_w2c = np.stack([poses[timestamp] for timestamp in timestamps])
         predicted_w2c, inference_stats = infer_w2c(runner, images)
         rotation_error, translation_error = pairwise_pose_errors(predicted_w2c, gt_w2c)
@@ -151,6 +188,10 @@ def main() -> None:
             "global_pairs": None,
             "scene_mean": None,
         }
+    # A split may end with skipped scenes, after the last metric-triggered save.
+    payload["summary"]["num_requested_scenes"] = len(scene_names)
+    payload["summary"]["num_evaluated_scenes"] = len(payload["scenes"])
+    payload["summary"]["num_skipped_scenes"] = len(payload["skipped"])
     write_json_atomic(output, payload)
     print(payload.get("summary", {}))
     print(f"Saved: {output.resolve()}")

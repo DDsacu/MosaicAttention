@@ -21,13 +21,11 @@ from evaluation.common import (
     write_json_atomic,
 )
 from evaluation.model_runner import (
-    VGGTInferenceRunner,
     add_runner_arguments,
-    runner_config_from_args,
+    build_runner,
 )
 from evaluation.pose_inference import configure_camera_only, infer_w2c
 from evaluation.pose_metrics import pairwise_pose_errors, summarize_pose_errors
-
 
 QVGGGT_SEEN_CATEGORIES = (
     "apple", "backpack", "banana", "baseballbat", "baseballglove",
@@ -107,6 +105,11 @@ def parse_args():
     parser.add_argument("--sample-set-list", default="auto")
     parser.add_argument("--sample-min-quality", type=float, default=0.5)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume an interrupted output by skipping already completed categories.",
+    )
     add_runner_arguments(parser)
     return parser.parse_args()
 
@@ -122,7 +125,6 @@ def category_summary(sequences: dict[str, dict]) -> dict:
 
 
 def main() -> None:
-    from vggt.utils.load_fn import load_and_preprocess_images
 
     args = parse_args()
     seed_everything(args.seed)
@@ -148,7 +150,7 @@ def main() -> None:
     output = args.output or Path(
         f"evaluation/outputs/co3d_pose_{args.attention}_{args.sparse_backend}.json"
     )
-    runner = configure_camera_only(VGGTInferenceRunner(runner_config_from_args(args)))
+    runner = configure_camera_only(build_runner(args))
     payload = {
         "protocol": "VGGT official CO3Dv2 feed-forward pose evaluation",
         "dataset_root": str(root),
@@ -165,8 +167,41 @@ def main() -> None:
         "categories": {},
         "skipped": {},
     }
+    if args.resume and output.is_file():
+        previous = json.loads(output.read_text(encoding="utf-8"))
+        for key, expected in (
+            ("protocol", payload["protocol"]),
+            ("dataset_root", payload["dataset_root"]),
+            ("seed", payload["seed"]),
+            ("num_frames", payload["num_frames"]),
+        ):
+            if previous.get(key) != expected:
+                raise ValueError(
+                    f"Cannot resume {output}: {key}={previous.get(key)!r}, expected {expected!r}"
+                )
+        for key in (
+            "attention",
+            "sparse_backend",
+            "pool_mode",
+            "sparse_ratio",
+            "selection_scope",
+            "task_policy",
+            "token_layout",
+            "temporal_ragged_layer_ids",
+            "keep_special_blocks",
+        ):
+            observed = previous.get("model", {}).get(key)
+            expected = payload["model"].get(key)
+            if observed != expected:
+                raise ValueError(
+                    f"Cannot resume {output}: model.{key}={observed!r}, "
+                    f"expected {expected!r}"
+                )
+        payload = previous
 
     for category in tqdm(categories, desc="CO3D categories"):
+        if category in payload.get("categories", {}):
+            continue
         annotation_path = root / category / "frame_annotations.jgz" if sample_mode else annotations / f"{category}_test.jgz"
         if not annotation_path.is_file():
             payload["skipped"][category] = "annotation missing"
@@ -258,11 +293,21 @@ def main() -> None:
             gt_w2c = np.stack(
                 [pt3d_to_opencv(frames[index]["R"], frames[index]["T"]) for index in selected]
             )
-            images = load_and_preprocess_images([str(path) for path in image_paths])
+            images = runner.load_images([str(path) for path in image_paths])
             predicted_w2c, inference_stats = infer_w2c(runner, images)
             rotation_error, translation_error = pairwise_pose_errors(predicted_w2c, gt_w2c)
+            finite_prediction = bool(
+                np.isfinite(rotation_error).all() and np.isfinite(translation_error).all()
+            )
+            if not finite_prediction:
+                # Preserve failed sequences and score them as worst-case errors.
+                rotation_error = np.full_like(rotation_error, 180.0, dtype=np.float64)
+                translation_error = np.full_like(
+                    translation_error, 180.0, dtype=np.float64
+                )
             sequence_results[sequence_name] = {
                 "frame_indices": selected,
+                "finite_prediction": finite_prediction,
                 "rotation_error": rotation_error.tolist(),
                 "translation_error": translation_error.tolist(),
                 "metrics": summarize_pose_errors(rotation_error, translation_error),
@@ -277,6 +322,11 @@ def main() -> None:
             payload["skipped"][category] = "no valid sequences"
         category_metrics = [value["metrics"] for value in payload["categories"].values()]
         payload["summary"] = {"num_categories": len(category_metrics)}
+        payload["summary"]["num_invalid_predictions"] = sum(
+            not sequence.get("finite_prediction", True)
+            for category_data in payload["categories"].values()
+            for sequence in category_data["sequences"].values()
+        )
         for threshold in (3, 5, 15, 30):
             payload["summary"][f"mean_category_auc@{threshold}"] = (
                 finite_float(

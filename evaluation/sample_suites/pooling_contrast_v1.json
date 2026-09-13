@@ -1,0 +1,89 @@
+{
+  "title": "Avg vs Max vs Dual pooling contrast suite",
+  "samples": [
+    {
+      "id": "room_no_overlap_2f",
+      "title": "Room, low-overlap endpoints",
+      "image_dir": "/home/pzz/sparsevggt/examples/room/images",
+      "frame_count": 2,
+      "description": "Two distant views of one cluttered room with weak direct overlap.",
+      "hypothesis": "Inspect whether avg preserves room-level consistency, while max concentrates on a few salient furniture regions."
+    },
+    {
+      "id": "co3d_hydrant_2f",
+      "title": "CO3D hydrant, object vs grass",
+      "image_dir": "/home/pzz/data/CO3Dv2_fewview/hydrant/134_15451_31119/images",
+      "frame_count": 2,
+      "description": "A high-contrast hydrant against irregular grass and soil.",
+      "hypothesis": "Inspect whether max emphasizes the hydrant and suppresses background, and whether avg retains more surrounding context."
+    },
+    {
+      "id": "co3d_apple_4f",
+      "title": "CO3D apple, simple salient object",
+      "image_dir": "/home/pzz/data/CO3Dv2_fewview/apple/110_13051_23361/images",
+      "frame_count": 4,
+      "description": "One dominant rounded object over a repetitive wooden tabletop.",
+      "hypothesis": "Compare object completeness with preservation or removal of weak tabletop texture."
+    },
+    {
+      "id": "heads_detail_4f",
+      "title": "7Scenes heads, fine facial geometry",
+      "image_dir": "/home/pzz/data/7scenes/heads/seq-01",
+      "frame_count": 4,
+      "start_index": 250,
+      "window_count": 120,
+      "description": "Small head models, face detail, screens, cables, and desk clutter.",
+      "hypothesis": "Inspect whether max loses smooth or subtle face surfaces and whether dual recovers them without adding desk noise."
+    },
+    {
+      "id": "co3d_bicycle_8f",
+      "title": "CO3D bicycle, thin structures",
+      "image_dir": "/home/pzz/data/CO3Dv2_fewview/bicycle/196_21125_43621/images",
+      "frame_count": 8,
+      "description": "Thin spokes and frame tubes over high-frequency grass and plants.",
+      "hypothesis": "Inspect whether max keeps salient tubes but drops spokes, and whether avg or dual better preserves thin geometry."
+    },
+    {
+      "id": "stairs_repetition_8f",
+      "title": "7Scenes stairs, repeated low-texture structure",
+      "image_dir": "/home/pzz/data/7scenes/stairs/seq-03",
+      "frame_count": 8,
+      "start_index": 40,
+      "window_count": 140,
+      "description": "Repeated steps, railings, blank walls, and viewpoint changes.",
+      "hypothesis": "Inspect global stair alignment versus selective emphasis on railings and high-contrast edges."
+    },
+    {
+      "id": "co3d_backpack_10f",
+      "title": "CO3D backpack, dark object on textured ground",
+      "image_dir": "/home/pzz/data/CO3Dv2_fewview/backpack/108_12850_22707/images",
+      "frame_count": 10,
+      "description": "A dark articulated object against repetitive paving texture.",
+      "hypothesis": "Inspect object straps and silhouette versus noisy ground reconstruction."
+    },
+    {
+      "id": "fern_fine_detail_16f",
+      "title": "LLFF fern, dense fine leaves",
+      "image_dir": "/home/pzz/sparsevggt/examples/llff_fern/images",
+      "frame_count": 16,
+      "description": "Many thin overlapping leaves embedded in a larger indoor scene.",
+      "hypothesis": "Inspect whether avg preserves global plant and room structure while max removes weak leaves; dual should retain both salient stems and global context."
+    },
+    {
+      "id": "flower_saliency_20f",
+      "title": "LLFF flower, salient petals vs foliage",
+      "image_dir": "/home/pzz/sparsevggt/examples/llff_flower/images",
+      "frame_count": 20,
+      "description": "Bright flowers surrounded by dense green foliage and thin leaf boundaries.",
+      "hypothesis": "Inspect whether max sharpens the flower cluster but suppresses foliage detail, and whether dual avoids both blur and over-pruning."
+    },
+    {
+      "id": "kitchen_lego_25f",
+      "title": "Kitchen Lego, fine object plus table context",
+      "image_dir": "/home/pzz/sparsevggt/examples/kitchen/images",
+      "frame_count": 25,
+      "description": "A detailed Lego vehicle with thin parts over mixed tabletop materials.",
+      "hypothesis": "Inspect global pose stability, small Lego components, and whether max suppresses low-saliency table regions that avg retains."
+    }
+  ]
+}

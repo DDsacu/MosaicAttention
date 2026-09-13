@@ -2,6 +2,43 @@
 
 这个目录把当前仓库的 dense VGGT 和 Sparse-VGGT 放到同一套数据采样、模型输出和指标实现下。目标是比较 attention 改动前后的精度，而不是为每种方法各维护一份容易漂移的评测代码。
 
+## 推理结果 GLB 可视化
+
+对同一组有序图像运行一种或多种 pooling 方法，并输出一个 HTML viewer、每种方法的
+GLB 和简短的 latency/peak-memory 报告：
+
+```bash
+python evaluation/run_visual_inference.py \
+  --images /path/to/ordered/images \
+  --method avg max dual \
+  --sparse-ratio 0.5 \
+  --backend fp16_sparse \
+  --output-dir evaluation/outputs/visual_inference/example
+```
+
+打开输出目录的 `index.html` 即可并排查看结果。常用代称 `average`、`max`、`dual`
+分别映射到 `avg`、`max`、`dual_budget`；也可以直接传入 `dual_intersection`、
+`dual_union` 等完整名称。默认 latency 是一次 warmup 后三次同步模型前向的中位数，
+peak memory 是三次正式前向中 PyTorch allocated CUDA memory 的最大值；模型加载、
+图像预处理和 GLB 导出不计入 latency。
+
+在 VSCode Remote-SSH 的项目终端中运行下面一条命令即可预览最新结果，无需安装扩展：
+
+```bash
+make preview
+```
+
+项目会启动本地静态服务器，并通过端口 `8765` 在 VSCode 内置浏览器中自动打开最新
+结果。也可以右键 `index.html` 并选择 `Open in Integrated Browser`，或者手动指定结果：
+
+```bash
+python -m evaluation.serve_visual_results \
+  --result-dir evaluation/outputs/visual_inference/example
+```
+
+随后在 VSCode 的 Ports 面板预览端口 `8765`，或在内置浏览器打开
+`http://localhost:8765/index.html`。
+
 ## 协议与开源来源
 
 | 数据集 | 任务 | 默认协议/指标 | 主要开源来源 |
@@ -190,6 +227,36 @@ DTU sparse 同样建议加 `--dtype float32`。
 ```
 
 调试时可加 `--max-scenes 1 --max-frames 10 --max-metric-points 200000`；论文正式结果不要设置 point cap。每处理完一个 scene 都会原子写 JSON，重建任务可用 `--resume` 续跑。
+
+## 80% / 90% pooling collapse diagnostic
+
+`run_pooling_collapse_worker` 固定使用相同的 10-view 输入，比较 Dense、Avg、Max、Dual
+在 CO3Dv2/RealEstate10K camera pose，以及 7Scenes/NRGBD/DTU depth + reconstruction
+上的退化。Sparse 配置使用 `fp16_sparse`、row-local exact budget、`task_policy=none`、
+`frame_major_1d`，并保留 special blocks。几何指标限制为 50k 点且不计算 normals，目标是
+快速观察接近 collapse 时保留的信号，不替代 uncapped 官方重建结果。
+
+三个方法可分别放到三张卡并行运行；每个命令均可安全续跑：
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m evaluation.run_pooling_collapse_worker \
+  --method avg --dense-dataset seven_scenes
+CUDA_VISIBLE_DEVICES=1 python -m evaluation.run_pooling_collapse_worker \
+  --method max --dense-dataset nrgbd
+CUDA_VISIBLE_DEVICES=2 python -m evaluation.run_pooling_collapse_worker \
+  --method dual --dense-dataset dtu
+```
+
+全部 worker 完成后运行严格完成门和报告生成器：
+
+```bash
+python -m evaluation.summarize_pooling_collapse_multitask \
+  --output-dir evaluation/outputs/pooling_collapse_multitask_80_90 \
+  --strict
+```
+
+输出包括 `summary.csv`、`summary.json`、`completion.json` 和 `REPORT.md`。严格模式会
+拒绝缺失文件、与 Dense 不一致的 scene/frame 签名、错误配置、异常实际稀疏率和几何失败。
 
 ## 已验证的 smoke test
 

@@ -54,7 +54,12 @@ def _read_mask(path: Path | None, shape: tuple[int, int]) -> np.ndarray:
     return mask > 127
 
 
-def prepare_rgbd_frames(records: list[FrameRecord], target_size: int = 518) -> PreparedRGBD:
+def prepare_rgbd_frames(
+    records: list[FrameRecord],
+    target_size: int = 518,
+    patch_size: int = 14,
+    balanced: bool = False,
+) -> PreparedRGBD:
     """Apply the same resize/center-crop geometry as VGGT's crop preprocessing."""
     if not records:
         raise ValueError("At least one frame is required")
@@ -76,15 +81,23 @@ def prepare_rgbd_frames(records: list[FrameRecord], target_size: int = 518) -> P
         if rgb.size != (source_width, source_height):
             rgb = rgb.resize((source_width, source_height), Image.Resampling.BICUBIC)
 
-        new_width = target_size
-        new_height = round(source_height * (new_width / source_width) / 14) * 14
+        if balanced:
+            aspect = source_height / source_width
+            token_number = (target_size // patch_size) ** 2
+            width_patches = max(1, round((token_number / aspect) ** 0.5))
+            height_patches = max(1, round(token_number / width_patches))
+            new_width = width_patches * patch_size
+            new_height = height_patches * patch_size
+        else:
+            new_width = target_size
+            new_height = round(source_height * (new_width / source_width) / patch_size) * patch_size
         rgb = rgb.resize((new_width, new_height), Image.Resampling.BICUBIC)
         depth = cv2.resize(depth, (new_width, new_height), interpolation=cv2.INTER_NEAREST)
 
         intrinsic = np.asarray(record.intrinsic, dtype=np.float32).copy()
         intrinsic[0] *= new_width / source_width
         intrinsic[1] *= new_height / source_height
-        if new_height > target_size:
+        if not balanced and new_height > target_size:
             start_y = (new_height - target_size) // 2
             rgb = rgb.crop((0, start_y, new_width, start_y + target_size))
             depth = depth[start_y : start_y + target_size]
