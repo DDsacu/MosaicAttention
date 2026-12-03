@@ -1,4 +1,0 @@
-[submodule "third_party/SpargeAttn"]
-	path = third_party/SpargeAttn
-	url = https://github.com/brianwang00001/SpargeAttn.git
-	ignore = dirty
