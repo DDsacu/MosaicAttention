@@ -1,5 +1,5 @@
 [project]
-name = "sparse-vggt"
+name = "mosaicattn"
 version = "0.1.0"
 description = "Research code for mixed-precision block-sparse VGGT global attention"
 readme = "README.md"
@@ -41,7 +41,7 @@ build-backend = "setuptools.build_meta"
 # setuptools configuration
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["vggt*", "sparse_vggt*"]
+include = ["vggt*", "mosaicattn*"]
 
 # Pixi configuration
 [tool.pixi.workspace]
@@ -49,7 +49,7 @@ channels = ["conda-forge"]
 platforms = ["linux-64"]
 
 [tool.pixi.pypi-dependencies]
-sparse-vggt = { path = ".", editable = true }
+mosaicattn = { path = ".", editable = true }
 
 [tool.pixi.environments]
 default = { solve-group = "default" }

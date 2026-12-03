@@ -9,7 +9,7 @@ import torch
 from huggingface_hub import hf_hub_download
 from safetensors.torch import load_file
 
-from sparse_vggt import build_mosaic_attention_config, enable_sparse_global_attention
+from mosaicattn import build_mosaic_attention_config, enable_sparse_global_attention
 from vggt.models.vggt import VGGT
 from vggt.utils.load_fn import load_and_preprocess_images
 from vggt.utils.pose_enc import pose_encoding_to_extri_intri
@@ -37,8 +37,8 @@ def main():
         parser.error("--anemoi-root must contain the Anemoi source package.")
     if not torch.cuda.is_available() or torch.cuda.get_device_capability() != (8, 9):
         parser.error("This release example requires an NVIDIA SM89 GPU (e.g. RTX 4090).")
-    os.environ["SPARSEVGGT_ANEMOI_ROOT"] = str(root)
-    os.environ["SPARSEVGGT_EVG_ROOT"] = str(root)
+    os.environ["MOSAICATTN_ANEMOI_ROOT"] = str(root)
+    os.environ["MOSAICATTN_EVG_ROOT"] = str(root)
     profile = ROOT / "configs" / f"dualcalib_s{int(args.sparsity * 100)}.json"
     backend = "evg_d64_int8_fp8_sparse" if args.backend == "int8-fp8" else "fp16_sparse"
     config = build_mosaic_attention_config(profile, sparse_ratio=args.sparsity, backend=backend)

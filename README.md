@@ -20,6 +20,11 @@ python -m pip install -e .
 export ANEMOI_ROOT=/absolute/path/to/compatible/anemoi-checkout
 ```
 
+The distribution and Python import are both named `mosaicattn`. When
+migrating an earlier preview, change its `sparse_vggt` imports to
+`mosaicattn`; the low-level Anemoi environment variables now use the
+`MOSAICATTN_` prefix. The CLI sets them from `--anemoi-root` for you.
+
 `ANEMOI_ROOT` must point to the directory containing the `anemoi/` source
 package. Installing this repo does **not** build the external CUDA kernels.
 The FP16 executor also uses Anemoi for draft pooling. See
